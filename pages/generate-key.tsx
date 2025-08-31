@@ -22,8 +22,8 @@ export default function GenerateKeyPage() {
       if (!res.ok) throw new Error(data.error || "Failed to generate key");
 
       setApiKey(data.apiKey);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError((err instanceof Error ? err.message : "An unknown error occurred"));
     } finally {
       setLoading(false);
     }

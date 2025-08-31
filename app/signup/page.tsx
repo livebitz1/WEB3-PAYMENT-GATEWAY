@@ -29,8 +29,8 @@ export default function Signup() {
       } else {
         setMessage("❌ " + (data.error || "Signup failed"));
       }
-    } catch (err: any) {
-      setMessage("❌ " + err.message);
+    } catch (err: unknown) {
+      setMessage("❌ " + (err instanceof Error ? err.message : "An unknown error occurred"));
     } finally {
       setLoading(false);
     }

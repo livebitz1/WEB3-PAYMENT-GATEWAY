@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import prisma from "@/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 // This is a placeholder implementation. In production, use JWT/cookie/session for auth.
 export async function GET(req: Request) {

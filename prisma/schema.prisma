@@ -14,6 +14,7 @@ model User {
   wallet    String   // user's merchant wallet (where they receive funds)
   apiKeys   ApiKey[]
   payments  Payment[]
+  products  SubscriptionProduct[] // New: Link to Subscription Products
   createdAt DateTime @default(now())
 }
 
@@ -32,23 +33,42 @@ model Payment {
   id        String        @id @default(uuid())
   userId    String
   apiKeyId  String
+  productId String? // New: Link to the subscription product
   customer  String   // payer wallet pubkey
-  amountSol Decimal  @db.Decimal(10, 6)
-  feeSol    Decimal  @db.Decimal(10, 6)
+  amountSol Decimal  @db.Decimal(10, 9) // Changed: 9 decimal places for SOL
+  feeSol    Decimal  @db.Decimal(10, 9) // Changed: 9 decimal places for SOL
   txHash    String?  @unique
   status    PaymentStatus @default(PENDING)
+  currency  String        @default("SOL") // New: Currency field
+  verificationDetails String? // New: Stores details about verification failure
   createdAt DateTime @default(now())
 
   user   User   @relation(fields: [userId], references: [id])
   apiKey ApiKey @relation(fields: [apiKeyId], references: [id])
+  product SubscriptionProduct? @relation(fields: [productId], references: [id]) // New: Relation to product
 
   @@index([userId])
   @@index([apiKeyId])
   @@index([status])
+  @@index([productId]) // New: Index on productId
 }
 
 enum PaymentStatus {
   PENDING
   SUCCESS
   FAILED
+}
+
+model SubscriptionProduct {
+  id          String    @id @default(uuid())
+  userId      String
+  name        String
+  description String?
+  priceSol    Decimal   @db.Decimal(10, 9) // Price in SOL
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id])
+  payments    Payment[]
+
+  @@index([userId])
 }

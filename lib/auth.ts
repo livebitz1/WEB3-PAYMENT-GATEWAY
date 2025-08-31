@@ -1,6 +1,6 @@
 // lib/auth.ts
 import crypto from 'crypto';
-import prisma from './prisma';
+import { prisma } from "./prisma";
 import bcrypt from 'bcrypt';
 
 export function generateRawApiKey() {

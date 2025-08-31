@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import Link from "next/link";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,10 +24,10 @@ function Navbar() {
     <nav className="w-full bg-gray-900 text-white shadow flex items-center justify-between px-8 py-4 mb-6">
       <div className="font-bold text-xl tracking-tight">Web3 Payments</div>
       <div className="flex gap-6">
-        <a href="/" className="hover:text-green-400 transition">Dashboard</a>
-        <a href="/subscription-card-generator" className="hover:text-green-400 transition">Subscription Card Generator</a>
-        <a href="/signup" className="hover:text-green-400 transition">Sign Up</a>
-        <a href="/dashboard" className="hover:text-green-400 transition">Merchant Dashboard</a>
+        <Link href="/" className="hover:text-green-400 transition">Dashboard</Link>
+        <Link href="/subscription-card-generator" className="hover:text-green-400 transition">Subscription Card Generator</Link>
+        <Link href="/signup" className="hover:text-green-400 transition">Sign Up</Link>
+        <Link href="/dashboard" className="hover:text-green-400 transition">Merchant Dashboard</Link>
       </div>
     </nav>
   );

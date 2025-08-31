@@ -1,7 +1,7 @@
 import axios from 'axios';
 import crypto from 'crypto';
 
-export async function deliverWebhook(url: string, payload: any, secret: string) {
+export async function deliverWebhook(url: string, payload: object, secret: string) {
   const signature = crypto.createHmac('sha256', secret)
     .update(JSON.stringify(payload))
     .digest('hex');

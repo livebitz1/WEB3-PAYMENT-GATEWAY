@@ -2,9 +2,20 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
+interface ApiKey {
+  id: string;
+  key: string;
+}
+
+interface User {
+  id: string;
+  email: string;
+  wallet: string;
+}
+
 // API Key Manager Component
 function ApiKeyManager({ email }: { email: string }) {
-  const [apiKeys, setApiKeys] = useState<any[]>([]);
+  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -88,7 +99,7 @@ function ApiKeyManager({ email }: { email: string }) {
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -174,7 +185,7 @@ export default function DashboardPage() {
               Create API Key
             </button>
           </div>
-          <ApiKeyManager email={user?.email} />
+          {user?.email && <ApiKeyManager email={user.email} />}
         </div>
       </div>
     </main>

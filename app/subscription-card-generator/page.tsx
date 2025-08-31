@@ -1,112 +1,210 @@
-"use client";
-import { useState } from "react";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { vscDarkPlus } from "react-syntax-highlighter/dist/esm/styles/prism";
+"use client"
+
+// - Replaced custom inputs/buttons with shadcn Input, Label, Button
+// - Replaced third-party syntax highlighter with a simple pre/code block in a ScrollArea
+// - Added a live preview card using shadcn Card
+// - Kept functionality (generate/reset/copy) and improved code injection safety for strings
+
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { cn } from "@/lib/utils"
 
 export default function SubscriptionCardGenerator() {
-  const [price, setPrice] = useState(10);
-  const [planName, setPlanName] = useState("Pro Plan");
-  const [apiKey, setApiKey] = useState("");
-  const [code, setCode] = useState("");
+  const [priceSol, setPriceSol] = useState<number>(0.01) // Default SOL price
+  const [productId, setProductId] = useState<string>("pro-plan-monthly") // Example product ID
+  const [apiKey, setApiKey] = useState<string>("")
+  const [code, setCode] = useState<string>("")
+  const [copied, setCopied] = useState<boolean>(false)
 
   function handleGenerate() {
-    const snippet = `import { useState } from 'react';
-import { useWallet } from '@solana/wallet-adapter-react';
+    // Safer string embedding to avoid breaking quotes in the snippet
+    const safeProductId = JSON.stringify(productId)
+    const safeApiKey = JSON.stringify(apiKey)
 
-export function Web3SubscriptionCard({ price = ${price}, apiKey = '${apiKey}', planName = '${planName}' }) {
-  const { publicKey, connect, connected } = useWallet();
-  const [status, setStatus] = useState('');
+    const snippet = `import React from 'react';
+import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
+import {
+  ConnectionProvider,
+  WalletProvider,
+  useWallet
+} from '@solana/wallet-adapter-react';
+import {
+  WalletModalProvider,
+  WalletMultiButton
+} from '@solana/wallet-adapter-react-ui';
+import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
+import { clusterApiUrl } from '@solana/web3.js';
+import { useMemo } from 'react';
+import SubscriptionPayButton from './SubscriptionPayButton'; // Adjust path as needed
 
-  async function handlePay() {
-    setStatus('Processing...');
-    if (!connected) await connect();
-    const res = await fetch('/api/payments/create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        apiKey,
-        amountSol: price,
-        customerWallet: publicKey?.toString(),
-      }),
-    });
-    const data = await res.json();
-    if (res.ok) setStatus('Payment successful!');
-    else setStatus(data.error || 'Payment failed');
-  }
+require('@solana/wallet-adapter-react-ui/styles.css');
+
+const network = WalletAdapterNetwork.Devnet; // Or Mainnet-beta
+const endpoint = process.env.NEXT_PUBLIC_SOLANA_RPC_URL || clusterApiUrl(network);
+
+export default function EmbeddedSubscriptionCard() {
+  const wallets = useMemo(() => [new PhantomWalletAdapter()], [network]);
 
   return (
-    <div style={{background:'#18181b',color:'#fff',borderRadius:12,padding:24,maxWidth:340,boxShadow:'0 2px 16px #0002'}}>
-      <h2 style={{fontWeight:'bold',fontSize:22,marginBottom:8}}>{planName}</h2>
-      <div style={{fontSize:32,fontWeight:'bold',color:'#22c55e'}}>${price} SOL</div>
-      <button onClick={handlePay} style={{marginTop:16,padding:'10px 24px',background:'#6366f1',color:'#fff',border:'none',borderRadius:8,fontWeight:'bold',fontSize:16}}>Pay with Phantom</button>
-      {status && <div style={{marginTop:12,fontSize:14}}>{status}</div>}
-    </div>
+    <ConnectionProvider endpoint={endpoint}>
+      <WalletProvider wallets={wallets} autoConnect>
+        <WalletModalProvider>
+          <div className="rounded-xl border bg-card text-card-foreground p-6 shadow-sm max-w-sm">
+            <h2 className="text-xl font-semibold mb-1">Subscription for product: {"${productId}"}</h2>
+            <div className="text-3xl font-bold text-primary">Price will be fetched from backend</div>
+            <WalletMultiButton />
+            <SubscriptionPayButton apiKey={${safeApiKey}} productId={${safeProductId}} />
+            <div className="mt-3 text-sm text-muted-foreground">Status will appear here.</div>
+          </div>
+        </WalletModalProvider>
+      </WalletProvider>
+    </ConnectionProvider>
   );
-}`;
-    setCode(snippet);
+}`
+    setCode(snippet)
+    setCopied(false)
   }
 
   function handleReset() {
-    setPlanName("Pro Plan");
-    setPrice(10);
-    setApiKey("");
-    setCode("");
+    setProductId("pro-plan-monthly")
+    setPriceSol(0.01)
+    setApiKey("")
+    setCode("")
+    setCopied(false)
+  }
+
+  async function handleCopy() {
+    if (!code) return
+    await navigator.clipboard.writeText(code)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white flex flex-col items-center p-8">
-      <h1 className="text-3xl font-bold mb-6">Subscription Card Generator</h1>
-      <div className="bg-gray-900 p-6 rounded-xl shadow-lg w-full max-w-md mb-8 flex flex-col gap-4">
-        <input
-          type="text"
-          placeholder="Plan Name"
-          className="p-3 rounded-lg bg-gray-800 border border-gray-700"
-          value={planName}
-          onChange={(e) => setPlanName(e.target.value)}
-        />
-        <input
-          type="number"
-          placeholder="Price (SOL)"
-          className="p-3 rounded-lg bg-gray-800 border border-gray-700"
-          value={price}
-          onChange={(e) => setPrice(Number(e.target.value))}
-        />
-        <input
-          type="text"
-          placeholder="API Key"
-          className="p-3 rounded-lg bg-gray-800 border border-gray-700"
-          value={apiKey}
-          onChange={(e) => setApiKey(e.target.value)}
-        />
-        <div className="flex gap-4">
-          <button
-            className="bg-green-600 hover:bg-green-700 text-white p-3 rounded-lg font-semibold flex-1"
-            onClick={handleGenerate}
-          >
-            Generate Card Code
-          </button>
-          <button
-            className="bg-red-600 hover:bg-red-700 text-white p-3 rounded-lg font-semibold flex-1"
-            onClick={handleReset}
-          >
-            Reset
-          </button>
-        </div>
-      </div>
-      {code && (
-        <div className="w-full max-w-2xl bg-gray-900 p-6 rounded-xl shadow-lg">
-          <h2 className="text-lg font-bold mb-4">Your Subscription Card Component</h2>
-          <SyntaxHighlighter language="javascript" style={vscDarkPlus} className="rounded-lg">
-            {code}
-          </SyntaxHighlighter>
-          <button
-            className="mt-4 bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-lg font-semibold"
-            onClick={() => navigator.clipboard.writeText(code)}
-          >
-            Copy Code
-          </button>
-        </div>
-      )}
+    <div className="dark">
+      <main className="min-h-dvh bg-background text-foreground">
+        <section className="container mx-auto px-4 py-10">
+          <div className="mb-8">
+            <h1 className="text-balance text-2xl font-semibold">Subscription Card Generator</h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              Configure your plan and generate a copy-paste component. Minimal, responsive, and built with shadcn/ui.
+            </p>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            {/* Left: Form */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Configuration</CardTitle>
+                <CardDescription>Set your plan details and generate the component code.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="product-id">Product ID</Label>
+                  <Input
+                    id="product-id"
+                    placeholder="e.g. pro-plan-monthly"
+                    aria-label="Product ID"
+                    value={productId}
+                    onChange={(e) => setProductId(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="price-sol">Price (SOL)</Label>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-muted-foreground">◎</span>
+                    <Input
+                      id="price-sol"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="0.000000001" // For SOL decimals
+                      placeholder="e.g. 0.01"
+                      aria-label="Price in SOL"
+                      value={priceSol}
+                      onChange={(e) => setPriceSol(Number(e.target.value))}
+                      className="[-moz-appearance:textfield] [appearance:textfield]"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="api-key">API key</Label>
+                  <Input
+                    id="api-key"
+                    placeholder="Your API key"
+                    aria-label="API key"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">This will be embedded into the generated snippet.</p>
+                </div>
+
+                <div className="flex gap-3">
+                  <Button className="flex-1" onClick={handleGenerate}>
+                    Generate code
+                  </Button>
+                  <Button variant="outline" className="flex-1 bg-transparent" onClick={handleReset}>
+                    Reset
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Right: Preview */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Preview</CardTitle>
+                <CardDescription>See how your subscription card might look.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className={cn("rounded-xl border bg-card text-card-foreground p-6 shadow-sm max-w-sm")}>
+                  <h2 className="text-xl font-semibold mb-1">{productId || "Your Product"}</h2>
+                  <div className="text-3xl font-bold text-foreground">◎{priceSol || 0} SOL</div>
+                  <Button className="mt-4">Subscribe with Phantom</Button>
+                  <p className="mt-3 text-sm text-muted-foreground">Status will appear here.</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Code output */}
+          <div className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Generated Component</CardTitle>
+                <CardDescription>Copy and paste into your project.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {code ? (
+                  <div className="space-y-3">
+                    <ScrollArea className="h-[420px] rounded-md border bg-background">
+                      <pre className="m-0 p-4 text-xs leading-relaxed font-mono text-foreground">
+                        <code>{code}</code>
+                      </pre>
+                    </ScrollArea>
+                    <div className="flex items-center gap-3">
+                      <Button onClick={handleCopy}>{copied ? "Copied!" : "Copy code"}</Button>
+                      <p className="text-xs text-muted-foreground">
+                        Simple, readable code block without heavy styling.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Fill out the form and click “Generate code” to view your component.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      </main>
     </div>
-  );
+  )
 }

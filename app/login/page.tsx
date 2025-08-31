@@ -27,8 +27,8 @@ export default function LoginPage() {
       } else {
         setMessage("❌ " + data.error);
       }
-    } catch (err: any) {
-      setMessage("❌ " + err.message);
+    } catch (err: unknown) {
+      setMessage("❌ " + (err instanceof Error ? err.message : "An unknown error occurred"));
     }
   }
 
